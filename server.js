@@ -76,76 +76,92 @@ app.get("/callback", async (req, res) => {
   console.log("Callback Query:", req.query);
 
   if (error) {
-    return res.send("❌ Error from ECW: " + error);
+    return res.status(400).json({
+      error: "Error from ECW",
+      details: error
+    });
   }
 
   if (!code || !state) {
-    return res.send("❌ Missing code or state");
+    return res.status(400).json({
+      error: "Missing code or state"
+    });
   }
 
   const session = sessionStore[state];
 
   if (!session) {
-    return res.send("❌ Invalid or expired state");
+    return res.status(400).json({
+      error: "Invalid or expired state"
+    });
   }
 
   try {
-    // 🔁 Exchange code for token
-    // 🔐 Create Basic Auth header for confidential app
-const basicAuth = Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString("base64");
 
-const tokenResponse = await axios.post(
-  TOKEN_URL,
-  new URLSearchParams({
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: REDIRECT_URI,
-    code_verifier: session.code_verifier,
-  }),
-  {
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Authorization: `Basic ${basicAuth}`,
-    },
-  }
-);
+    const basicAuth = Buffer.from(
+      `${CLIENT_ID}:${CLIENT_SECRET}`
+    ).toString("base64");
 
-    console.log("Token Response:", tokenResponse.data);
+    const tokenResponse = await axios.post(
+      TOKEN_URL,
+      new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: session.code_verifier,
+      }),
+      {
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Authorization: `Basic ${basicAuth}`,
+        },
+      }
+    );
 
     const { access_token, patient } = tokenResponse.data;
 
-    // 🔍 Example FHIR call (Patient)
-    let patientData = null;
+    console.log("Patient Context:", patient);
 
-    if (access_token && patient) {
-      try {
-        const fhirResponse = await axios.get(
-          `${session.iss}/Patient/${patient}`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-            },
-          },
-        );
-
-        patientData = fhirResponse.data;
-      } catch (fhirErr) {
-        console.error("FHIR Error:", fhirErr.response?.data || fhirErr.message);
-      }
+    if (!access_token) {
+      return res.status(400).json({
+        error: "Access token not received"
+      });
     }
 
-    // ✅ Final Output
-    res.json({
-      message: "✅ Success",
-      token: tokenResponse.data,
-      patientData: patientData,
-    });
-  } catch (err) {
-    console.error("Token Error:", err.response?.data || err.message);
+    if (!patient) {
+      return res.status(400).json({
+        error: "Patient context not received"
+      });
+    }
 
-    res.status(500).json({
-      error: "❌ Token exchange failed",
-      details: err.response?.data || err.message,
+    // FHIR Patient API Call
+    const patientResponse = await axios.get(
+      `${session.iss}/Patient/${patient}`,
+      {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          Accept: "application/fhir+json"
+        }
+      }
+    );
+
+    // Return only patient data
+    return res.json({
+      launchSuccessful: true,
+      patientId: patient,
+      patient: patientResponse.data
+    });
+
+  } catch (err) {
+
+    console.error(
+      "Error:",
+      err.response?.data || err.message
+    );
+
+    return res.status(500).json({
+      error: "Token exchange or FHIR call failed",
+      details: err.response?.data || err.message
     });
   }
 });
