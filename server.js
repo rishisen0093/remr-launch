@@ -8,11 +8,11 @@ const SCOPES = "patient/AllergyIntolerance.read patient/Binary.read patient/Care
 
 
 // 🔑 CONFIG (replace if needed)
-CLIENT_ID = "j3kCzmXH0u0mzsdaAnuBuF5AjrviDjjsW2W2fcG5D8s"
-CLIENT_SECRET = "ZiHu5h5je2btobVqPTDPTZ85dGkOTySId8kqswtSydMJZu-ISKYXXlhe0dAl8LIv"
+CLIENT_ID = "qijP-SFu6zAqMozzcager-pet9HRL4-m0In9D0uFfJM"
+CLIENT_SECRET = "tA6w_f5jOrewl1etKue-acULlphfscDFbmcQSBDOs19njnURp0SrncGjiKaXXk8x"
 
-AUTH_URL = "https://staging-oauthserver.ecwcloud.com/oauth/oauth2/authorize"
-TOKEN_URL = "https://staging-oauthserver.ecwcloud.com/oauth/oauth2/token"
+AUTH_URL = "https://oauthserver.eclinicalworks.com/oauth/oauth2/authorize"
+TOKEN_URL = "https://oauthserver.eclinicalworks.com/oauth/oauth2/token"
 
 REDIRECT_URI = "https://remr-launch-pi.vercel.app/callback"
 
