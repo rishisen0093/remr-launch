@@ -14,7 +14,7 @@ CLIENT_SECRET = "ZiHu5h5je2btobVqPTDPTZ85dGkOTySId8kqswtSydMJZu-ISKYXXlhe0dAl8LI
 AUTH_URL = "https://staging-oauthserver.ecwcloud.com/oauth/oauth2/authorize"
 TOKEN_URL = "https://staging-oauthserver.ecwcloud.com/oauth/oauth2/token"
 
-REDIRECT_URI = "http://localhost:5000/callback"
+REDIRECT_URI = "https://remr-launch-pi.vercel.app/callback"
 
 // 🧠 Temporary in-memory store (for demo only)
 let sessionStore = {};
