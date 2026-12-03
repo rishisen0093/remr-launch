@@ -4,7 +4,7 @@ const crypto = require("crypto");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const SCOPES = "patient/Patient.read";
+const SCOPES = "offline_access patient/AllergyIntolerance.read patient/CareTeam.read patient/Device.read patient/Encounter.read patient/Immunization.read patient/Medication.read patient/MedicationRequest.read patient/Patient.read patient/Procedure.read patient/RelatedPerson.read patient/Binary.read patient/Condition.read patient/DiagnosticReport.read patient/FamilyMemberHistory.read patient/Location.read patient/MedicationAdministration.read patient/Observation.read patient/Practitioner.read patient/Provenance.read patient/ServiceRequest.read patient/CarePlan.read patient/Coverage.read patient/DocumentReference.read patient/Goal.read patient/Media.read patient/MedicationDispense.read patient/Organization.read patient/PractitionerRole.read patient/QuestionnaireResponse.read patient/Specimen.read user/AllergyIntolerance.read user/CarePlan.read user/Coverage.read user/DocumentReference.read user/Goal.read user/Media.read user/MedicationDispense.read user/Organization.read user/PractitionerRole.read user/Questionnaire.read user/ServiceRequest.read user/Basic.read user/CareTeam.read user/Device.read user/Encounter.read user/Immunization.read user/Medication.read user/MedicationRequest.read user/Patient.read user/Procedure.read user/QuestionnaireResponse.read user/Specimen.read user/Binary.read user/Condition.read user/DiagnosticReport.read user/FamilyMemberHistory.read user/Location.read user/MedicationAdministration.read user/Observation.read user/Practitioner.read user/Provenance.read user/RelatedPerson.read";
 
 
 // 🔑 CONFIG (replace if needed)
@@ -14,7 +14,7 @@ CLIENT_SECRET = "ZiHu5h5je2btobVqPTDPTZ85dGkOTySId8kqswtSydMJZu-ISKYXXlhe0dAl8LI
 AUTH_URL = "https://staging-oauthserver.ecwcloud.com/oauth/oauth2/authorize"
 TOKEN_URL = "https://staging-oauthserver.ecwcloud.com/oauth/oauth2/token"
 
-REDIRECT_URI = "https://remr-launch-pi.vercel.app/callback"
+REDIRECT_URI = "http://localhost:5000/callback"
 
 // 🧠 Temporary in-memory store (for demo only)
 let sessionStore = {};
@@ -76,28 +76,20 @@ app.get("/callback", async (req, res) => {
   console.log("Callback Query:", req.query);
 
   if (error) {
-    return res.status(400).json({
-      error: "Error from ECW",
-      details: error
-    });
+    return res.send(`Error from ECW: ${error}`);
   }
 
   if (!code || !state) {
-    return res.status(400).json({
-      error: "Missing code or state"
-    });
+    return res.send("Missing code or state");
   }
 
   const session = sessionStore[state];
 
   if (!session) {
-    return res.status(400).json({
-      error: "Invalid or expired state"
-    });
+    return res.send("Invalid or expired state");
   }
 
   try {
-
     const basicAuth = Buffer.from(
       `${CLIENT_ID}:${CLIENT_SECRET}`
     ).toString("base64");
@@ -120,49 +112,264 @@ app.get("/callback", async (req, res) => {
 
     const { access_token, patient } = tokenResponse.data;
 
-    console.log("Patient Context:", patient);
-
-    if (!access_token) {
-      return res.status(400).json({
-        error: "Access token not received"
-      });
+    if (!access_token || !patient) {
+      return res.send("Patient context not received.");
     }
 
-    if (!patient) {
-      return res.status(400).json({
-        error: "Patient context not received"
-      });
-    }
-
-    // FHIR Patient API Call
     const patientResponse = await axios.get(
       `${session.iss}/Patient/${patient}`,
       {
         headers: {
           Authorization: `Bearer ${access_token}`,
-          Accept: "application/fhir+json"
-        }
+          Accept: "application/fhir+json",
+        },
       }
     );
 
-    // Return only patient data
-    return res.json({
-      launchSuccessful: true,
-      patientId: patient,
-      patient: patientResponse.data
-    });
+    const p = patientResponse.data;
+
+    const patientName =
+      p.name?.[0]?.text ||
+      `${p.name?.[0]?.given?.join(" ") || ""} ${
+        p.name?.[0]?.family || ""
+      }`;
+
+    const gender = p.gender || "Unknown";
+    const birthDate = p.birthDate || "Unknown";
+
+    const email =
+      p.telecom?.find(t => t.system === "email")?.value ||
+      "Not Available";
+
+    const phone =
+      p.telecom?.find(t => t.system === "phone")?.value ||
+      "Not Available";
+
+    const address = p.address?.[0]
+      ? [
+          ...(p.address[0].line || []),
+          p.address[0].city,
+          p.address[0].state,
+          p.address[0].postalCode,
+          p.address[0].country,
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : "Not Available";
+
+    const practitioner =
+      p.generalPractitioner?.[0]?.reference ||
+      "Not Available";
+
+    res.send(`
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+
+<title>SMART Launch Success</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+font-family:Segoe UI,Arial,sans-serif;
+background:#f4f7fc;
+color:#1f2937;
+}
+
+.header{
+background:linear-gradient(135deg,#0d6efd,#0069d9);
+padding:30px;
+text-align:center;
+color:white;
+box-shadow:0 2px 8px rgba(0,0,0,.15);
+}
+
+.header h1{
+font-size:32px;
+margin-bottom:8px;
+}
+
+.header p{
+opacity:.9;
+}
+
+.container{
+max-width:1100px;
+margin:40px auto;
+padding:20px;
+}
+
+.success{
+background:#d1e7dd;
+color:#0f5132;
+padding:18px;
+border-radius:12px;
+margin-bottom:25px;
+font-weight:600;
+}
+
+.patient-card{
+background:white;
+border-radius:20px;
+padding:30px;
+box-shadow:0 8px 25px rgba(0,0,0,.08);
+}
+
+.patient-name{
+font-size:32px;
+font-weight:700;
+margin-bottom:10px;
+color:#0d6efd;
+}
+
+.patient-id{
+color:#6b7280;
+margin-bottom:30px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:20px;
+}
+
+.info-card{
+background:#f8fafc;
+padding:20px;
+border-radius:15px;
+border-left:5px solid #0d6efd;
+}
+
+.label{
+font-size:12px;
+font-weight:700;
+text-transform:uppercase;
+color:#6b7280;
+margin-bottom:8px;
+}
+
+.value{
+font-size:18px;
+font-weight:600;
+color:#111827;
+word-break:break-word;
+}
+
+.footer{
+text-align:center;
+margin-top:40px;
+color:#6b7280;
+}
+
+.badge{
+display:inline-block;
+padding:8px 16px;
+background:#198754;
+color:white;
+border-radius:25px;
+font-size:14px;
+margin-bottom:20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+<h1>SMART on FHIR Launch</h1>
+<p>eClinicalWorks Connection Successful</p>
+</div>
+
+<div class="container">
+
+<div class="success">
+✅ Launch Completed Successfully and FHIR Access Verified
+</div>
+
+<div class="patient-card">
+
+<div class="badge">
+FHIR Connected
+</div>
+
+<div class="patient-name">
+${patientName}
+</div>
+
+<div class="patient-id">
+Patient ID: ${patient}
+</div>
+
+<div class="grid">
+
+<div class="info-card">
+<div class="label">Gender</div>
+<div class="value">${gender}</div>
+</div>
+
+<div class="info-card">
+<div class="label">Date of Birth</div>
+<div class="value">${birthDate}</div>
+</div>
+
+<div class="info-card">
+<div class="label">Email</div>
+<div class="value">${email}</div>
+</div>
+
+<div class="info-card">
+<div class="label">Phone</div>
+<div class="value">${phone}</div>
+</div>
+
+<div class="info-card">
+<div class="label">Primary Practitioner</div>
+<div class="value">${practitioner}</div>
+</div>
+
+<div class="info-card">
+<div class="label">Address</div>
+<div class="value">${address}</div>
+</div>
+
+</div>
+
+</div>
+
+<div class="footer">
+SMART Launch Successful • Patient Context Retrieved • FHIR API Call Successful
+</div>
+
+</div>
+
+</body>
+</html>
+    `);
 
   } catch (err) {
 
     console.error(
-      "Error:",
+      "Token Error:",
       err.response?.data || err.message
     );
 
-    return res.status(500).json({
-      error: "Token exchange or FHIR call failed",
-      details: err.response?.data || err.message
-    });
+    res.status(500).send(`
+      <h2>SMART Launch Failed</h2>
+      <pre>${JSON.stringify(
+        err.response?.data || err.message,
+        null,
+        2
+      )}</pre>
+    `);
   }
 });
 
