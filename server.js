@@ -8,13 +8,13 @@ const PORT = process.env.PORT || 3000;
 const SCOPES = "offline_access patient/AllergyIntolerance.read patient/CareTeam.read patient/Device.read patient/Encounter.read patient/Immunization.read patient/Medication.read patient/MedicationRequest.read patient/Patient.read patient/Procedure.read patient/RelatedPerson.read patient/Binary.read patient/Condition.read patient/DiagnosticReport.read patient/FamilyMemberHistory.read patient/Location.read patient/MedicationAdministration.read patient/Observation.read patient/Practitioner.read patient/Provenance.read patient/ServiceRequest.read patient/CarePlan.read patient/Coverage.read patient/DocumentReference.read patient/Goal.read patient/Media.read patient/MedicationDispense.read patient/Organization.read patient/PractitionerRole.read patient/QuestionnaireResponse.read patient/Specimen.read user/AllergyIntolerance.read user/CarePlan.read user/Coverage.read user/DocumentReference.read user/Goal.read user/Media.read user/MedicationDispense.read user/Organization.read user/PractitionerRole.read user/Questionnaire.read user/ServiceRequest.read user/Basic.read user/CareTeam.read user/Device.read user/Encounter.read user/Immunization.read user/Medication.read user/MedicationRequest.read user/Patient.read user/Procedure.read user/QuestionnaireResponse.read user/Specimen.read user/Binary.read user/Condition.read user/DiagnosticReport.read user/FamilyMemberHistory.read user/Location.read user/MedicationAdministration.read user/Observation.read user/Practitioner.read user/Provenance.read user/RelatedPerson.read";
 
 // 🔑 CONFIG – move these to environment variables (Render → Environment)
-const CLIENT_ID = "qijP-SFu6zAqMozzcager-pet9HRL4-m0In9D0uFfJM"
-const CLIENT_SECRET = "tA6w_f5jOrewl1etKue-acULlphfscDFbmcQSBDOs19njnURp0SrncGjiKaXXk8x"
+const CLIENT_ID = process.env.ECW_CLIENT_ID;
+const CLIENT_SECRET = process.env.ECW_CLIENT_SECRET;
+const REDIRECT_URI = process.env.REDIRECT_URI || "https://remr-launch.onrender.com/callback";
 
-const AUTH_URL = "https://oauthserver.eclinicalworks.com/oauth/oauth2/authorize"
-const TOKEN_URL = "https://oauthserver.eclinicalworks.com/oauth/oauth2/token"
+const AUTH_URL = "https://oauthserver.eclinicalworks.com/oauth/oauth2/authorize";
+const TOKEN_URL = "https://oauthserver.eclinicalworks.com/oauth/oauth2/token";
 
-const REDIRECT_URI = "https://remr-launch.onrender.com/callback"
 // Turn on later to also load encounters + practitioner/organization/location
 const FETCH_ENCOUNTERS = true;
 
