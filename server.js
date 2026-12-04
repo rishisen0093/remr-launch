@@ -14,7 +14,7 @@ CLIENT_SECRET = "tA6w_f5jOrewl1etKue-acULlphfscDFbmcQSBDOs19njnURp0SrncGjiKaXXk8
 AUTH_URL = "https://oauthserver.eclinicalworks.com/oauth/oauth2/authorize"
 TOKEN_URL = "https://oauthserver.eclinicalworks.com/oauth/oauth2/token"
 
-REDIRECT_URI = "https://remr-launch-pi.vercel.app/callback"
+REDIRECT_URI = "https://remr-launch.onrender.com/callback"
 
 // 🧠 Temporary in-memory store (for demo only)
 let sessionStore = {};
